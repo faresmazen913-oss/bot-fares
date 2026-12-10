@@ -74,8 +74,8 @@ async function startBot() {
 
     sock.ev.on('messages.upsert', async ({ messages }) => {
         const msg = messages[0];
-        if (!msg.message || msg.key.fromMe) return;
-
+        if (!msg.message) return;
+        // السماح للبوت يرد على رسايلك في شاتك الشخصي للتجربة
         const text = msg.message.conversation || msg.message.extendedTextMessage?.text || '';
         const prefix = '.';
 
