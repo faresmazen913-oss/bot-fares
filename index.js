@@ -1,10 +1,10 @@
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
 
-// سيرفر صغير عشان الاستضافة السحابية متقفلش البوت
+// سيرفر صغير للاستضافة
 http.createServer((req, res) => {
     res.write('Bot is Running 24/7!');
     res.end();
@@ -31,25 +31,32 @@ if (fs.existsSync(commandsPath)) {
 
 async function startBot() {
     const { state, saveCreds } = await useMultiFileAuthState('auth_info');
+    const { version } = await fetchLatestBaileysVersion();
 
     const sock = makeWASocket({
+        version,
         auth: state,
         printQRInTerminal: false,
         logger: pino({ level: 'silent' }),
         browser: ["Ubuntu", "Chrome", "20.0.04"]
     });
 
-    // طلب كود الربط برقم الموبايل لو البوت لسه مش مربوط
     if (!sock.authState.creds.registered) {
-        const phoneNumber = process.env.PHONE_NUMBER; // هنحط رقمك في إعدادات الاستضافة
+        const phoneNumber = (process.env.PHONE_NUMBER || '').replace(/[^0-9]/g, '');
         if (phoneNumber) {
             setTimeout(async () => {
-                let code = await sock.requestPairingCode(phoneNumber);
-                code = code?.match(/.{1,4}/g)?.join("-") || code;
-                console.log(`\n🔑 كود ربط الواتساب الخاص بك هو: ${code}\n`);
-            }, 3000);
+                try {
+                    let code = await sock.requestPairingCode(phoneNumber);
+                    code = code?.match(/.{1,4}/g)?.join("-") || code;
+                    console.log(`\n========================================`);
+                    console.log(`🔑 كود ربط الواتساب الخاص بك هو: ${code}`);
+                    console.log(`========================================\n`);
+                } catch (e) {
+                    console.log('❌ خطأ في طلب الكود:', e.message);
+                }
+            }, 5000);
         } else {
-            console.log('⚠️ من فضلك ضيف رقم الهاتف في متغير PHONE_NUMBER في الاستضافة');
+            console.log('⚠️ لم يتم العثور على رقم الهاتف في PHONE_NUMBER');
         }
     }
 
@@ -90,4 +97,3 @@ async function startBot() {
 }
 
 startBot();
-
